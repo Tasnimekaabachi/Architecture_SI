@@ -11,11 +11,11 @@ import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.StatutVehicule;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
-import tn.esprit.autoloc.io.IRapport;
-import tn.esprit.autoloc.io.RapportFactory;
+import tn.esprit.autoloc.repository.AgenceEmployesDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,16 +30,12 @@ class AgenceServiceImplTest {
     private IVehiculeService vehiculeService;
     @Mock
     private IEmployeService employeService;
-    @Mock
-    private RapportFactory rapportFactory;
-    @Mock
-    private IRapport rapport;
 
     private AgenceServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new AgenceServiceImpl(repository, vehiculeService, employeService, rapportFactory);
+        service = new AgenceServiceImpl(repository, vehiculeService, employeService);
     }
 
     private Agence agenceValide() {
@@ -159,18 +155,27 @@ class AgenceServiceImplTest {
                 .tarifJournalier(new BigDecimal("80"))
                 .build();
         agence.addVehicule(v);
-        when(rapportFactory.creer()).thenReturn(rapport);
         when(vehiculeService.calculTarif(v, 3, VehiculeOffre.STANDARD)).thenReturn(240.0);
-        when(rapport.generer()).thenReturn("RAPPORT");
 
         String result = service.simuler(agence, 3, VehiculeOffre.STANDARD);
 
-        assertEquals("RAPPORT", result);
-        verify(rapport).ajouterTotal(240.0);
+        assertTrue(result.contains("123TU1 : 240.0"));
+        assertTrue(result.contains("Total : 240.0"));
     }
 
     @Test
     void messagesContientTroisFois() {
         assertEquals("Agence introuvableAgence introuvableAgence introuvable", service.messages());
+    }
+
+    @Test
+    void checkEffectifInterrogeLeDepot() {
+        when(repository.findAllAvecNbEmployes()).thenReturn(List.of(
+                new AgenceEmployesDTO(1L, "Agence Ariana", 5, 2L),
+                new AgenceEmployesDTO(2L, "Agence Tunis", 3, 3L)));
+
+        assertDoesNotThrow(() -> service.checkEffectif());
+
+        verify(repository).findAllAvecNbEmployes();
     }
 }

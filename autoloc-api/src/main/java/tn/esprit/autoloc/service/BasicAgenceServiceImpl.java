@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
+import tn.esprit.autoloc.repository.AgenceEmployesDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 
 import java.util.List;
@@ -75,5 +76,15 @@ public class BasicAgenceServiceImpl implements IAgenceService {
     @Override
     public Agence updateAvecEmployes(Long id, Agence agence) {
         throw new UnsupportedOperationException("Non implémenté dans l'implémentation basique");
+    }
+
+    @Override
+    public void checkEffectif() {
+        throw new UnsupportedOperationException("Non implémenté dans l'implémentation basique");
+    }
+
+    @Override
+    public List<AgenceEmployesDTO> findAllAvecNbEmployes() {
+        return agenceRepository.findAllAvecNbEmployes();
     }
 }

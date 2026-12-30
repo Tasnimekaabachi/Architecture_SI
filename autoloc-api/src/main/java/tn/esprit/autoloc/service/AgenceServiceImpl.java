@@ -3,15 +3,21 @@ package tn.esprit.autoloc.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import tn.esprit.autoloc.Utils;
 import tn.esprit.autoloc.calcul.VehiculeOffre;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Employe;
 import tn.esprit.autoloc.domain.Vehicule;
-import tn.esprit.autoloc.io.IRapport;
-import tn.esprit.autoloc.io.RapportFactory;
+import tn.esprit.autoloc.io.AgenceReporterFactory;
+import tn.esprit.autoloc.io.IAgenceReporter;
+import tn.esprit.autoloc.io.ReportBehavior;
+import tn.esprit.autoloc.io.ReportType;
+import tn.esprit.autoloc.repository.AgenceEmployesDTO;
 import tn.esprit.autoloc.repository.IAgenceRepository;
+
+import java.util.List;
 
 @Service
 @Primary
@@ -23,16 +29,15 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
 
     private final IVehiculeService vehiculeService;
     private final IEmployeService employeService;
-    private final RapportFactory rapportFactory;
+    private final IAgenceRepository agenceRepository;
 
     public AgenceServiceImpl(IAgenceRepository repository,
                              IVehiculeService vehiculeService,
-                             IEmployeService employeService,
-                             RapportFactory rapportFactory) {
+                             IEmployeService employeService) {
         super(repository);
         this.vehiculeService = vehiculeService;
         this.employeService = employeService;
-        this.rapportFactory = rapportFactory;
+        this.agenceRepository = repository;
     }
 
     @Override
@@ -90,21 +95,47 @@ public class AgenceServiceImpl extends GenericServiceImpl<Agence, Long>
     }
 
     @Override
+    @ReportBehavior(type = ReportType.HYBRID)
     public String simuler(Agence agence, int nbJours, VehiculeOffre offre) {
         LOGGER.info("Simulation sur {} jours", nbJours);
 
-        IRapport rapport = rapportFactory.creer();
-        rapport.ajouterEntete(agence);
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+        reporter.putHeader("Agence " + agence.getIdAgence() + " - "
+                + agence.getNom() + " - Tel : " + agence.getTelephone());
 
         double total = 0;
         for (Vehicule vehicule : agence.getVehicules()) {
             double tarif = vehiculeService.calculTarif(vehicule, nbJours, offre);
-            rapport.ajouterLigne(vehicule.getImmatriculation() + " : " + tarif);
+            reporter.putTarif(vehicule.getImmatriculation() + " : " + tarif + "\n");
             total += tarif;
         }
+        reporter.putTarif("Total : " + total);
+        return reporter.getString();
+    }
 
-        rapport.ajouterTotal(total);
-        return rapport.generer();
+    @Override
+    @Scheduled(fixedRate = 15000)
+    @ReportBehavior(type = ReportType.LOGGER)
+    public void checkEffectif() {
+        IAgenceReporter reporter = AgenceReporterFactory.createReport(this);
+        reporter.putHeader("Vérification de l'effectif en cours...");
+
+        boolean incoherence = false;
+        for (AgenceEmployesDTO a : agenceRepository.findAllAvecNbEmployes()) {
+            if (a.effectif() != a.nbEmployes()) {
+                incoherence = true;
+                reporter.putEffectif("Incohérence agence " + a.idAgence() + " (" + a.nom()
+                        + ") : effectif = " + a.effectif() + ", employés = " + a.nbEmployes());
+            }
+        }
+        if (!incoherence) {
+            reporter.putEffectif("Aucune incohérence détectée");
+        }
+    }
+
+    @Override
+    public List<AgenceEmployesDTO> findAllAvecNbEmployes() {
+        return agenceRepository.findAllAvecNbEmployes();
     }
 
     // ---------- Méthodes ajoutées pour l'analyse ----------

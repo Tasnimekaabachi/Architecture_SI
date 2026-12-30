@@ -1,6 +1,7 @@
 package tn.esprit.autoloc.service;
 
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.repository.AgenceEmployesDTO;
 
 import java.util.List;
 
@@ -21,4 +22,8 @@ public interface IAgenceService {
     boolean hasVehicules(Long id);
 
     Agence updateAvecEmployes(Long id, Agence agence);
+
+    void checkEffectif();
+
+    List<AgenceEmployesDTO> findAllAvecNbEmployes();
 }
