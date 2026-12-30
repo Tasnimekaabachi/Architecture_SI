@@ -28,7 +28,7 @@ public class ServicePerformance {
     public void arreterChrono(JoinPoint joinPoint) {
         Deque<Long> pile = debuts.get();
         long dureeMs = (System.nanoTime() - pile.pop()) / 1_000_000;
-        logger.info(joinPoint.getSignature().toShortString() + " exécuté en " + dureeMs + " ms");
+        logger.info(() -> joinPoint.getSignature().toShortString() + " exécuté en " + dureeMs + " ms");
         if (pile.isEmpty()) {
             debuts.remove();
         }

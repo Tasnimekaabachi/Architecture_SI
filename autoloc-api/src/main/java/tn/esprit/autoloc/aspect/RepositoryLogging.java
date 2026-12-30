@@ -16,12 +16,12 @@ public class RepositoryLogging {
 
     @Before("execution(public * org.springframework.data.repository.Repository+.*(..))")
     public void logDebut(JoinPoint joinPoint) {
-        logger.info("Début de l'exécution : " + nom(joinPoint));
+        logger.info(() -> "Début de l'exécution : " + nom(joinPoint));
     }
 
     @After("execution(public * org.springframework.data.repository.Repository+.*(..))")
     public void logFin(JoinPoint joinPoint) {
-        logger.info("Fin de l'exécution : " + nom(joinPoint));
+        logger.info(() -> "Fin de l'exécution : " + nom(joinPoint));
     }
 
     private String nom(JoinPoint joinPoint) {
